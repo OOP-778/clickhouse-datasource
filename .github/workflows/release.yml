@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Install Mage
+        run: go install github.com/magefile/mage@latest
+
+      - name: Build backend
+        run: mage -v buildAll
+
+      - name: Package plugin
+        run: |
+          cd dist
+          zip -r ../grafana-clickhouse-datasource.zip .
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: grafana-clickhouse-datasource.zip
+          generate_release_notes: true
